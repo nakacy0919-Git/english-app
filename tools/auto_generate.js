@@ -3,9 +3,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import readline from 'readline';
+import dotenv from 'dotenv';
 
-// ■■■ 獲得した最強のキー ■■■
-const apiKey = "AIzaSyBgZ1g2zRkT8ZXfvmkCRVpeX75mi432gd0";
 
 // ■■■ モデルの候補リスト（正式名称版） ■■■
 // 省略名(alias)ではなく、実体のあるバージョン番号を優先的に試します
@@ -21,6 +20,14 @@ const MODEL_CANDIDATES = [
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CATEGORIES_DIR = path.join(__dirname, '../src/data/categories');
+
+// Load credentials only in this local Node.js tool, never in Vite/browser code.
+dotenv.config({ path: path.join(__dirname, '../.env'), quiet: true });
+const apiKey = process.env.GEMINI_API_KEY?.trim();
+if (!apiKey) {
+  console.error('GEMINI_API_KEY が設定されていません。.env.example を参考にローカルの .env を設定してください。');
+  process.exit(1);
+}
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const ask = (query) => new Promise((resolve) => rl.question(query, resolve));
@@ -144,8 +151,8 @@ const main = async () => {
         currentData.questions.push(...newQuestions);
         console.log(`✅ 完了 (+${newQuestions.length}問)`);
       }
-    } catch (e) {
-      console.log(`❌ 致命的なエラー: ${e.message}`);
+    } catch {
+      console.log("❌ 教材生成に失敗しました。APIキーの設定・権限・モデルの利用状況を確認してください。");
     }
   }
 
